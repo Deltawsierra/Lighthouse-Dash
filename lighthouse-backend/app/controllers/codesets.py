@@ -29,9 +29,7 @@ class CodesetDefinition:
 
     def __post_init__(self):
         if self.has_lookup and (not self.lookup_schema or not self.lookup_table):
-            raise ValueError(
-                "lookup table reference missing when required."
-            )
+            raise ValueError("lookup table reference missing when required.")
 
 
 class CodesetController:
@@ -46,7 +44,7 @@ class CodesetController:
         conn: Connection,
         spec: CodesetDefinition,
     ):
-        """Initialize a LkpTableController for executing lookup table queries."""
+        """Initialize a CodesetController for executing codeset queries."""
         # Required attributes
         self.conn = conn
         self.spec = spec

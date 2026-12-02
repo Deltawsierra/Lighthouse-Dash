@@ -60,7 +60,7 @@ class LkpTableDefinition:
     history_table: str
 
     # Static values for all class instances
-    default_record_code: ClassVar[str] = "UNMAPPED"
+    default_record_code: ClassVar[str] = s.DEFAULT_RECORD_CODE
     key_column: ClassVar[str] = "lookup_hk"
     scd1_meta_columns: ClassVar[tuple[str, ...]] = (
         "modified_by_user_id",
