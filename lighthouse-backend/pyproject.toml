@@ -1,0 +1,43 @@
+[project]
+name = "lighthouse-rdm-backend"
+version = "0.1.0"
+description = "Backend API service for Lighthouse RDM."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Louis Simeone", email = "Louis.Simeone@genworth.com" },
+    { name = "Ryan Heilman", email = "Ryan.Heilman@genworth.com" },
+    { name = "David Smith", email = "David.Smith2@genworth.com" },
+]
+maintainers = [
+    { name = "Ryan Heilman", email = "Ryan.Heilman@genworth.com" },
+]
+
+
+[tool.black]
+line-length = 99
+
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B008", "BLE001", "SIM117"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Security",
+]
