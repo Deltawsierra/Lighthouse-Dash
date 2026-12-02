@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS reference.source_reference_map (
+CREATE TABLE IF NOT EXISTS mapping.source_reference_map (
     mapping_record_sk BIGINT GENERATED ALWAYS AS IDENTITY,
     source_reference_hk VARCHAR(64) NOT NULL,
     record_hash VARCHAR(64) NOT NULL,
@@ -24,15 +24,15 @@ CREATE TABLE IF NOT EXISTS reference.source_reference_map (
 );
 
 CREATE INDEX IF NOT EXISTS idx_source_reference_map_standard_lookup
-    ON reference.source_reference_map (standard_lookup_hk);
+    ON mapping.source_reference_map (standard_lookup_hk);
 CREATE INDEX IF NOT EXISTS idx_source_reference_map_source_lookup
-    ON reference.source_reference_map
+    ON mapping.source_reference_map
        (codeset_name, record_source_name, source_reference_cd,
         record_start_dttm, record_end_dttm);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_source_reference_map_one_active
-    ON reference.source_reference_map
+    ON mapping.source_reference_map
        (codeset_name, record_source_name, source_reference_cd)
     WHERE current_ind;
 
-COMMENT ON COLUMN reference.source_reference_map.standard_lookup_hk IS
+COMMENT ON COLUMN mapping.source_reference_map.standard_lookup_hk IS
 'Polymorphic reference resolved by codeset_name to the applicable rdm lookup table; no single PostgreSQL FK can represent this relationship.';

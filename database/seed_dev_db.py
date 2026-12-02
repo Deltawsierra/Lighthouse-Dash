@@ -17,7 +17,7 @@ def main():
             csv_path = f"{base_path}/map_tables/srm_seed_data.csv"
             srm_df = pd.read_csv(csv_path)
             upload_source_reference_map(
-                srm_df, conn, schema="reference", table="source_reference_map", truncate=True
+                srm_df, conn, schema="mapping", table="source_reference_map", truncate=True
             )
 
             # Load lookup tables
@@ -27,7 +27,7 @@ def main():
             upload_lookup_table(
                 source_system_df,
                 conn,
-                schema="reference",
+                schema="general",
                 table="lkp_source_system",
                 primary_code="source_system_cd",
                 primary_decode="source_system_name",
@@ -41,7 +41,7 @@ def main():
             upload_lookup_table(
                 situs_type_df,
                 conn,
-                schema="reference",
+                schema="claims",
                 table="lkp_situs_type",
                 primary_code="situs_type_cd",
                 primary_decode="situs_type_name",

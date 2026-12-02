@@ -1,5 +1,5 @@
 -- Domains: general; codesets: source_system
-CREATE TABLE IF NOT EXISTS reference.lkp_source_system (
+CREATE TABLE IF NOT EXISTS general.lkp_source_system (
     lookup_hk VARCHAR(64) NOT NULL,
     modified_by_user_id VARCHAR(50) NOT NULL,
     published_by_user_id VARCHAR(50) NOT NULL,
@@ -13,9 +13,9 @@ CREATE TABLE IF NOT EXISTS reference.lkp_source_system (
     CONSTRAINT uq_lkp_source_system_bk UNIQUE (codeset_name, source_system_cd)
 );
 
-CREATE INDEX IF NOT EXISTS idx_lkp_source_system_codeset_name ON reference.lkp_source_system (codeset_name);
+CREATE INDEX IF NOT EXISTS idx_lkp_source_system_codeset_name ON general.lkp_source_system (codeset_name);
 
-CREATE TABLE IF NOT EXISTS reference.hist_lkp_source_system (
+CREATE TABLE IF NOT EXISTS general.hist_lkp_source_system (
     historic_record_sk BIGINT GENERATED ALWAYS AS IDENTITY,
     lookup_hk VARCHAR(64) NOT NULL,
     record_hash VARCHAR(64) NOT NULL,
@@ -35,11 +35,11 @@ CREATE TABLE IF NOT EXISTS reference.hist_lkp_source_system (
     CONSTRAINT ck_hist_lkp_source_system_period CHECK (record_end_dttm > record_start_dttm)
 );
 
-CREATE INDEX IF NOT EXISTS idx_hist_lkp_source_system_lookup_period ON reference.hist_lkp_source_system (lookup_hk, record_start_dttm, record_end_dttm);
-CREATE UNIQUE INDEX IF NOT EXISTS ux_hist_lkp_source_system_one_active ON reference.hist_lkp_source_system (lookup_hk) WHERE current_ind;
+CREATE INDEX IF NOT EXISTS idx_hist_lkp_source_system_lookup_period ON general.hist_lkp_source_system (lookup_hk, record_start_dttm, record_end_dttm);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hist_lkp_source_system_one_active ON general.hist_lkp_source_system (lookup_hk) WHERE current_ind;
 
 -- Domains: claim; codesets: situs_type
-CREATE TABLE IF NOT EXISTS reference.lkp_situs_type (
+CREATE TABLE IF NOT EXISTS claims.lkp_situs_type (
     lookup_hk VARCHAR(64) NOT NULL,
     modified_by_user_id VARCHAR(50) NOT NULL,
     published_by_user_id VARCHAR(50) NOT NULL,
@@ -51,9 +51,9 @@ CREATE TABLE IF NOT EXISTS reference.lkp_situs_type (
     CONSTRAINT uq_lkp_situs_type_bk UNIQUE (codeset_name, situs_type_cd)
 );
 
-CREATE INDEX IF NOT EXISTS idx_lkp_situs_type_codeset_name ON reference.lkp_situs_type (codeset_name);
+CREATE INDEX IF NOT EXISTS idx_lkp_situs_type_codeset_name ON claims.lkp_situs_type (codeset_name);
 
-CREATE TABLE IF NOT EXISTS reference.hist_lkp_situs_type (
+CREATE TABLE IF NOT EXISTS claims.hist_lkp_situs_type (
     historic_record_sk BIGINT GENERATED ALWAYS AS IDENTITY,
     lookup_hk VARCHAR(64) NOT NULL,
     record_hash VARCHAR(64) NOT NULL,
@@ -71,5 +71,5 @@ CREATE TABLE IF NOT EXISTS reference.hist_lkp_situs_type (
     CONSTRAINT ck_hist_lkp_situs_type_period CHECK (record_end_dttm > record_start_dttm)
 );
 
-CREATE INDEX IF NOT EXISTS idx_hist_lkp_situs_type_lookup_period ON reference.hist_lkp_situs_type (lookup_hk, record_start_dttm, record_end_dttm);
-CREATE UNIQUE INDEX IF NOT EXISTS ux_hist_lkp_situs_type_one_active ON reference.hist_lkp_situs_type (lookup_hk) WHERE current_ind;
+CREATE INDEX IF NOT EXISTS idx_hist_lkp_situs_type_lookup_period ON claims.hist_lkp_situs_type (lookup_hk, record_start_dttm, record_end_dttm);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hist_lkp_situs_type_one_active ON claims.hist_lkp_situs_type (lookup_hk) WHERE current_ind;
