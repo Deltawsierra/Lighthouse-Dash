@@ -1,12 +1,15 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import type { PermissionBlob } from '~/lib/api';
 
 export interface AuthContextValue {
   displayName: string | null;
   username: string | null;
   roles: string[];
   rolesLoading: boolean;
+  /** Raw blob from /api/v1/user/info, for hasPermission(). Null until loaded. */
+  permissions: PermissionBlob | null;
 }
 
 export const AuthContext = createContext<AuthContextValue>({
@@ -14,6 +17,7 @@ export const AuthContext = createContext<AuthContextValue>({
   username: null,
   roles: [],
   rolesLoading: true,
+  permissions: null,
 });
 
 export function useAuth(): AuthContextValue {

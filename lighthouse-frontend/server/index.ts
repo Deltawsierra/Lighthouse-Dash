@@ -12,25 +12,28 @@ if (!process.env['NODE_ENV']) {
 }
 
 const port = process.env.PORT || '5000';
-const apiPort = '8000';
+// lighthouse-backend/Dockerfile serves on 8080; keep local dev identical.
+const apiPort = process.env.API_PORT || '8080';
+const backendDir = path.resolve(repoRoot, 'lighthouse-backend');
 
 console.log(`Starting Next.js on port ${port}...`);
-console.log(`Starting FastAPI on port ${apiPort}...`);
+console.log(`Starting FastAPI (lighthouse-backend) on port ${apiPort}...`);
 
 const next = spawn('npx', ['next', 'dev', '-p', port], {
   stdio: 'inherit',
   shell: true,
   cwd: frontendDir,
-  env: { ...process.env },
+  // The proxy route reads this to find the backend.
+  env: { ...process.env, FASTAPI_INTERNAL_URL: process.env.FASTAPI_INTERNAL_URL || `http://localhost:${apiPort}` },
 });
 
 const fastapi = spawn(
   'python',
-  ['-m', 'uvicorn', 'api.main:app', '--host', '0.0.0.0', '--port', apiPort, '--reload'],
+  ['-m', 'uvicorn', 'app.main:app', '--host', '0.0.0.0', '--port', apiPort, '--reload'],
   {
     stdio: 'inherit',
     shell: true,
-    cwd: repoRoot,
+    cwd: backendDir,
     env: { ...process.env, VERSION: process.env.VERSION || 'DEV' },
   }
 );

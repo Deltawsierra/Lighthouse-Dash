@@ -54,9 +54,9 @@ export interface TableConfig {
 // --- Navigation Config ---
 
 export const tableConfigs: TableConfig[] = [
-  { key: 'states', label: 'States', path: '/tables/states', department: 'Geography', dataType: 'Location', usageCount: 342, dateAdded: '2024-01-15' },
-  { key: 'countries', label: 'Countries', path: '/tables/countries', department: 'Geography', dataType: 'Location', usageCount: 528, dateAdded: '2023-11-02' },
-  { key: 'departments', label: 'Departments', path: '/tables/departments', department: 'Corporate', dataType: 'Organizational', usageCount: 187, dateAdded: '2024-06-20' },
+  { key: 'states', label: 'States', path: '/tables/dev/states', department: 'Geography', dataType: 'Location', usageCount: 342, dateAdded: '2024-01-15' },
+  { key: 'countries', label: 'Countries', path: '/tables/dev/countries', department: 'Geography', dataType: 'Location', usageCount: 528, dateAdded: '2023-11-02' },
+  { key: 'departments', label: 'Departments', path: '/tables/dev/departments', department: 'Corporate', dataType: 'Organizational', usageCount: 187, dateAdded: '2024-06-20' },
 ];
 
 // --- Filter/Sort Helpers ---

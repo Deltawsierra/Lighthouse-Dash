@@ -82,6 +82,20 @@ export function recordVisit(name: string): void {
   emit();
 }
 
+/**
+ * Favorites and recents are stored as qualified "schema.table" names, matching
+ * the /tables/[schema]/[table] route. Entries saved before that change are bare
+ * table names and have no schema, so they are skipped rather than linked to a
+ * page that would 404.
+ */
+export function tableHref(qualified: string): string | null {
+  const dot = qualified.indexOf('.');
+  if (dot <= 0 || dot === qualified.length - 1) return null;
+  const schema = qualified.slice(0, dot);
+  const table = qualified.slice(dot + 1);
+  return `/tables/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`;
+}
+
 export function useUserTables() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isFavorite = useCallback(
