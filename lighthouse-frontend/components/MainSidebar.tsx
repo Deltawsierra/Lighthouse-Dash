@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useState, useMemo, useId, type ReactNode } from 'react';
 import { Layout, Menu, Input, Popover, Radio, Spin } from 'antd';
@@ -37,9 +37,7 @@ interface MainSidebarProps {
 }
 
 function toLabel(tableName: string): string {
-  return tableName
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return tableName.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps) {
@@ -47,8 +45,8 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
   const router = useRouter();
   const { currentScheme } = useTheme();
   const { tableNames, tablesLoading } = useTables();
-  const [searchText, setSearchText] = useState('');
-  const [sortOption, setSortOption] = useState<SortOption>('az');
+  const [searchText, setSearchText] = useState("");
+  const [sortOption, setSortOption] = useState<SortOption>("az");
   const [sortOpen, setSortOpen] = useState(false);
 
   // Local for now -- nothing consumes it yet. When the table panel needs to
@@ -62,8 +60,8 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
   const viewGroupName = useId();
 
   const getSelectedKey = () => {
-    if (pathname === '/') return 'home';
-    return pathname.split('/').pop() || 'home';
+    if (pathname === "/") return "home";
+    return pathname.split("/").pop() || "home";
   };
 
   const filteredTableItems = useMemo(() => {
@@ -73,7 +71,7 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
       : [...tableNames];
 
     filtered.sort((a, b) =>
-      sortOption === 'az' ? a.localeCompare(b) : b.localeCompare(a)
+      sortOption === "az" ? a.localeCompare(b) : b.localeCompare(a),
     );
 
     return filtered.map((name) => ({
@@ -85,8 +83,8 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
   }, [tableNames, searchText, sortOption, router]);
 
   const sortLabels: Record<SortOption, string> = {
-    az: 'A → Z',
-    za: 'Z → A',
+    az: "A → Z",
+    za: "Z → A",
   };
 
   const sortContent = (
@@ -96,20 +94,27 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
       </div>
       <Radio.Group
         value={sortOption}
-        onChange={(e) => { setSortOption(e.target.value); setSortOpen(false); }}
+        onChange={(e) => {
+          setSortOption(e.target.value);
+          setSortOpen(false);
+        }}
         className="flex flex-col gap-1"
       >
-        <Radio value="az" data-testid="radio-sort-az"><span style={{ fontSize: 13 }}>Alphabetical A → Z</span></Radio>
-        <Radio value="za" data-testid="radio-sort-za"><span style={{ fontSize: 13 }}>Alphabetical Z → A</span></Radio>
+        <Radio value="az" data-testid="radio-sort-az">
+          <span style={{ fontSize: 13 }}>Alphabetical A → Z</span>
+        </Radio>
+        <Radio value="za" data-testid="radio-sort-za">
+          <span style={{ fontSize: 13 }}>Alphabetical Z → A</span>
+        </Radio>
       </Radio.Group>
     </div>
   );
 
   const homeItem = {
-    key: 'home',
+    key: "home",
     icon: <HomeOutlined style={{ fontSize: 16 }} />,
-    label: 'Home',
-    onClick: () => router.push('/'),
+    label: "Home",
+    onClick: () => router.push("/"),
   };
 
   return (
@@ -121,36 +126,53 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
       breakpoint="lg"
       collapsedWidth={80}
       className="h-screen sticky top-0 left-0"
-      style={{ background: 'var(--sidebar-bg)', borderRight: '1px solid var(--sidebar-border)' }}
+      style={{
+        background: "var(--sidebar-bg)",
+        borderRight: "1px solid var(--sidebar-border)",
+      }}
       data-testid="sidebar"
       trigger={null}
     >
       {/* Logo and branding */}
-      <div className="p-4 mb-2" style={{ borderBottom: '1px solid var(--sidebar-border)' }}>
+      <div
+        className="p-4 mb-2"
+        style={{ borderBottom: "1px solid var(--sidebar-border)" }}
+      >
         <div className="flex items-center gap-3">
           <div
             className="flex items-center justify-center w-10 h-10 rounded-lg"
-            style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)', boxShadow: '0 4px 12px rgba(59, 130, 246, 0.4)' }}
+            style={{
+              background: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
+              boxShadow: "0 4px 12px rgba(59, 130, 246, 0.4)",
+            }}
           >
-            <DatabaseOutlined style={{ color: 'white', fontSize: 20 }} />
+            <DatabaseOutlined style={{ color: "white", fontSize: 20 }} />
           </div>
           {!collapsed && (
             <div>
               <span
                 style={{
-                  display: 'block',
+                  display: "block",
                   margin: 0,
                   fontWeight: 600,
                   fontSize: currentScheme.fontOverride ? 12 : 16,
-                  color: 'var(--sidebar-text)',
-                  fontFamily: currentScheme.fontOverride ? 'var(--theme-font)' : undefined,
-                  letterSpacing: currentScheme.fontOverride ? '0.03em' : undefined,
-                  lineHeight: currentScheme.fontOverride ? '1.6' : undefined,
+                  color: "var(--sidebar-text)",
+                  fontFamily: currentScheme.fontOverride
+                    ? "var(--theme-font)"
+                    : undefined,
+                  letterSpacing: currentScheme.fontOverride
+                    ? "0.03em"
+                    : undefined,
+                  lineHeight: currentScheme.fontOverride ? "1.6" : undefined,
                 }}
               >
                 Lighthouse RDM
               </span>
-              <span style={{ fontSize: 12, color: 'var(--sidebar-text-muted)' }}>Data Governance</span>
+              <span
+                style={{ fontSize: 12, color: "var(--sidebar-text-muted)" }}
+              >
+                Data Governance
+              </span>
             </div>
           )}
         </div>
@@ -162,7 +184,7 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
           mode="inline"
           selectedKeys={[getSelectedKey()]}
           items={[homeItem]}
-          style={{ border: 'none', background: 'transparent' }}
+          style={{ border: "none", background: "transparent" }}
           data-testid="sidebar-home-menu"
         />
       </div>
@@ -209,15 +231,28 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
       </div>
 
       {/* Tables section */}
-      <div className="px-2 mt-1 flex flex-col" style={{ minHeight: 0, flex: 1 }}>
+      <div
+        className="px-2 mt-1 flex flex-col"
+        style={{ minHeight: 0, flex: 1 }}
+      >
         {!collapsed && (
           <>
             <div className="px-4 py-2 mb-1 flex items-center justify-between">
-              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--sidebar-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "var(--sidebar-text-muted)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                }}
+              >
                 Tables
               </span>
               {!tablesLoading && tableNames.length > 0 && (
-                <span style={{ fontSize: 11, color: 'var(--sidebar-text-muted)' }}>
+                <span
+                  style={{ fontSize: 11, color: "var(--sidebar-text-muted)" }}
+                >
                   {tableNames.length}
                 </span>
               )}
@@ -227,16 +262,20 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
             <div className="px-2 mb-2">
               <Input
                 placeholder="Search tables..."
-                prefix={<SearchOutlined style={{ color: 'var(--sidebar-text-muted)' }} />}
+                prefix={
+                  <SearchOutlined
+                    style={{ color: "var(--sidebar-text-muted)" }}
+                  />
+                }
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 allowClear
                 size="small"
                 data-testid="input-table-search"
                 style={{
-                  background: 'var(--sidebar-hover)',
-                  borderColor: 'var(--sidebar-border)',
-                  color: 'var(--sidebar-text)',
+                  background: "var(--sidebar-hover)",
+                  borderColor: "var(--sidebar-border)",
+                  color: "var(--sidebar-text)",
                 }}
               />
             </div>
@@ -253,19 +292,29 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
                 <button
                   className="flex items-center gap-1 sidebar-clickable-link"
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '2px 0',
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "2px 0",
                     fontSize: 12,
                     fontWeight: 500,
-                    color: sortOption !== 'az' ? '#3b82f6' : 'var(--sidebar-text-muted)',
-                    transition: 'color 0.2s',
+                    color:
+                      sortOption !== "az"
+                        ? "#3b82f6"
+                        : "var(--sidebar-text-muted)",
+                    transition: "color 0.2s",
                   }}
                   data-testid="button-sort"
                 >
                   <SortAscendingOutlined style={{ fontSize: 12 }} />
-                  <span style={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}>Sort: {sortLabels[sortOption]}</span>
+                  <span
+                    style={{
+                      textDecoration: "underline",
+                      textUnderlineOffset: "3px",
+                    }}
+                  >
+                    Sort: {sortLabels[sortOption]}
+                  </span>
                 </button>
               </Popover>
             </div>
@@ -276,8 +325,21 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
         <div className="overflow-y-auto" style={{ flex: 1 }}>
           {tablesLoading ? (
             !collapsed && (
-              <div className="flex items-center justify-center py-6" data-testid="spinner-tables-loading">
-                <Spin indicator={<LoadingOutlined style={{ fontSize: 18, color: 'var(--sidebar-text-muted)' }} spin />} />
+              <div
+                className="flex items-center justify-center py-6"
+                data-testid="spinner-tables-loading"
+              >
+                <Spin
+                  indicator={
+                    <LoadingOutlined
+                      style={{
+                        fontSize: 18,
+                        color: "var(--sidebar-text-muted)",
+                      }}
+                      spin
+                    />
+                  }
+                />
               </div>
             )
           ) : filteredTableItems.length > 0 ? (
@@ -285,13 +347,19 @@ export default function MainSidebar({ collapsed, onCollapse }: MainSidebarProps)
               mode="inline"
               selectedKeys={[getSelectedKey()]}
               items={filteredTableItems}
-              style={{ border: 'none', background: 'transparent' }}
+              style={{ border: "none", background: "transparent" }}
               data-testid="sidebar-table-menu"
             />
           ) : (
             !collapsed && (
-              <div className="px-4 py-3 text-center" style={{ color: 'var(--sidebar-text-muted)', fontSize: 13 }} data-testid="text-no-tables-found">
-                {tableNames.length === 0 ? 'No tables available' : 'No tables found'}
+              <div
+                className="px-4 py-3 text-center"
+                style={{ color: "var(--sidebar-text-muted)", fontSize: 13 }}
+                data-testid="text-no-tables-found"
+              >
+                {tableNames.length === 0
+                  ? "No tables available"
+                  : "No tables found"}
               </div>
             )
           )}

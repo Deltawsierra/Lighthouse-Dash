@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Table, Card, Typography, Empty, Spin, Tag, Input, Space, Modal, message, Popover, Checkbox, Tooltip } from 'antd';
+import { Table, Card, Typography, Empty, Spin, Tag, Input, Space, Modal, message, Popover, Checkbox, Tooltip, Segmented } from 'antd';
 import {
   TableOutlined,
   DownloadOutlined,
@@ -15,26 +15,27 @@ import {
   ControlOutlined,
   StarFilled,
   StarOutlined,
+  CaretUpOutlined,
+  CaretDownOutlined,
 } from '@ant-design/icons';
-import type { ColumnsType, ColumnType } from 'antd/es/table';
+import type { ColumnsType, ColumnType, TableProps  } from 'antd/es/table';
 import { BorderBeam } from '~/components/magicui/BorderBeam';
 import { useTheme } from '~/components/ThemeProvider';
 import EditDrawer, { type ColumnDef, type DrawerAction } from '~/components/EditDrawer';
-import { createTableRow, updateTableRow, deleteTableRow } from '~/lib/api';
+import { createTableRow, updateTableRow, deleteTableRow, ApiError } from '~/lib/api';
 import { useUserTables } from '~/lib/userTables';
 
 const { Title, Text } = Typography;
 
-// The backend (api/v1/routes/tables.py) currently exposes only GET routes —
-// there are no create/update/delete endpoints. Until write routes exist, edits
-// stay local (DataTable already has a local-only fallback path with messaging).
-// Flip this to true once the backend gains write support.
-const WRITE_API_ENABLED = false;
+// The backend has full CRUD support via create.py, update.py, and delete.py routes.
+const WRITE_API_ENABLED = true;
+const PRIMARY_KEY = '_id_';
 
-// Reference-data schema conventions. `_current_` marks a row as live (true) or
+// Reference-data schema conventions. `_current_` marks a row as current (true) or
 // archived/historical (false); `_last_edited_` is the audit timestamp.
 const CURRENT_COLUMN = '_current_';
-const LAST_EDITED_COLUMN = '_last_edited_';
+const ACTION_COLUMN = '_action_'
+const LAST_EDITED_COLUMN = '_last_modified_on_';
 
 // Admin columns are not defined yet. Populate this list once admin roles/columns
 // exist — every key listed here is hidden by default and grouped under the
@@ -43,35 +44,44 @@ const ADMIN_COLUMNS: string[] = [];
 
 // Friendlier labels for system columns in the View menu.
 const COLUMN_LABELS: Record<string, string> = {
-  [CURRENT_COLUMN]: 'Live status',
+  [CURRENT_COLUMN]: 'Current status',
   [LAST_EDITED_COLUMN]: 'Last Edited on',
 };
 
-interface DataTableProps<T extends { id: string }> {
-  title: string;
-  data: T[];
-  columns: ColumnsType<T>;
-  loading?: boolean;
-  totalRows?: number;
-  usingApi?: boolean;
-  tableName?: string;
-  hasRowKey?: boolean;
-  onRefresh?: () => void | Promise<void>;
+// Column-sort comparator: numbers sort numerically, text alphabetically
+// (case-insensitive, natural order for embedded numbers), and empty values
+// always group at the end regardless of direction. Ant Design negates the
+// comparator result when sorting descending, so empty-value results are
+// pre-negated to keep them pinned at the bottom both ways.
+//
+// Mixed-type columns need a deterministic, transitive ordering (JS sort
+// requires a consistent comparator), so values are bucketed first: all
+// numeric-like values (numbers, numeric strings, booleans) order before all
+// text values, then each bucket is compared internally.
+type SortDirection = 'ascend' | 'descend';
+
+function toComparableNumber(value: unknown): number | null {
+  if (typeof value === 'boolean') return value ? 1 : 0;
+  if (typeof value === 'number') return Number.isNaN(value) ? null : value;
+  if (typeof value === 'string') {
+    const n = Number(value);
+    return Number.isNaN(n) ? null : n;
+  }
+  return null;
 }
 
-interface ContextMenuState {
-  x: number;
-  y: number;
-  rowId: string;
-}
-
-function colKeyOf(col: unknown): string {
-  const c = col as Record<string, unknown>;
-  return (c.key as string) || (c.dataIndex as string) || '';
-}
-
-function isLiveValue(value: unknown): boolean {
-  return value === true || value === 'true' || value === 'True' || value === 1;
+function compareCellValues(a: unknown, b: unknown, sortOrder?: SortDirection | null): number {
+  const aEmpty = a === null || a === undefined || String(a).trim() === '';
+  const bEmpty = b === null || b === undefined || String(b).trim() === '';
+  if (aEmpty && bEmpty) return 0;
+  if (aEmpty) return sortOrder === 'descend' ? -1 : 1;
+  if (bEmpty) return sortOrder === 'descend' ? 1 : -1;
+  const aNum = toComparableNumber(a);
+  const bNum = toComparableNumber(b);
+  if (aNum !== null && bNum !== null) return aNum === bNum ? 0 : aNum < bNum ? -1 : 1;
+  if (aNum !== null) return -1;
+  if (bNum !== null) return 1;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 }
 
 function escapeCSV(value: unknown): string {
@@ -99,17 +109,46 @@ const actionBtnStyle: React.CSSProperties = {
   transition: 'background 0.15s',
 };
 
+interface DataTableProps<T extends { id: string }> {
+  title: string;
+  data: T[];
+  columns: ColumnsType<T>;
+  loading?: boolean;
+  totalRows?: number;
+  usingApi?: boolean;
+  tableName?: string;
+  hasRowKey?: boolean;
+  onRefresh?: () => void | Promise<void>;
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  rowId: string | null;
+}
+
+function colKeyOf(col: unknown): string {
+  const c = col as Record<string, unknown>;
+  return (c.key as string) || (c.dataIndex as string) || '';
+}
+
+function isCurrentValue(value: unknown): boolean {
+  return value === true || value === 'true' || value === 'True' || value === 1;
+}
+
 export default function DataTable<T extends { id: string }>({
   title,
   data,
   columns,
   loading = false,
+  totalRows,
   usingApi,
   tableName,
   hasRowKey = false,
   onRefresh,
 }: DataTableProps<T>) {
   const [searchText, setSearchText] = useState('');
+  const [activeSort, setActiveSort] = useState<{ key: string; order: SortDirection } | null>(null);
   const { currentScheme } = useTheme();
   const { isFavorite, toggleFavorite } = useUserTables();
 
@@ -122,9 +161,10 @@ export default function DataTable<T extends { id: string }>({
   const [hoveredActionBtn, setHoveredActionBtn] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   // Row view: which rows to show based on the `_current_` flag (item 5).
-  const [rowView, setRowView] = useState<{ live: boolean; archived: boolean }>({ live: true, archived: false });
+  const [rowView, setRowView] = useState<{ Current: boolean; archived: boolean }>({ Current: true, archived: false });
   // Columns hidden via the View menu. Admin columns start hidden (item 6).
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set(ADMIN_COLUMNS));
+  const [showHistory, setShowHistory] = useState<boolean>(false);
   const contextMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -164,8 +204,11 @@ export default function DataTable<T extends { id: string }>({
   const adminColumnMeta = useMemo(() => columnMeta.filter(m => m.admin), [columnMeta]);
   const hasCurrentColumn = useMemo(() => columnMeta.some(m => m.key === CURRENT_COLUMN), [columnMeta]);
 
-  const rowLiveMap = useCallback(
-    (row: T) => isLiveValue((row as Record<string, unknown>)[CURRENT_COLUMN]),
+  const rowCurrentMap = useCallback(
+    (row: T) => {
+      const r = row as Record<string, unknown>;
+      return isCurrentValue(r[CURRENT_COLUMN]) && r[ACTION_COLUMN] !== 'delete';
+    },
     [],
   );
 
@@ -220,7 +263,7 @@ export default function DataTable<T extends { id: string }>({
     const persisted = Boolean(usingApi && tableName && WRITE_API_ENABLED);
     if (persisted && !hasRowKey) {
       setContextMenu(null);
-      message.error('Cannot delete: this table has no primary key (_id_column).');
+      message.error('Cannot delete: this table has no primary key (_id_).');
       return;
     }
     setContextMenu(null);
@@ -249,13 +292,17 @@ export default function DataTable<T extends { id: string }>({
               setDirty(true);
             }
           } catch (err) {
-            message.error(err instanceof Error ? err.message : 'Failed to delete row');
+            if (err instanceof ApiError && err.status === 403) {
+              message.error("You don't have permission to delete rows in this table.");
+            } else {
+              message.error(err instanceof Error ? err.message : 'Failed to delete row');
+            }
             throw err;
           }
           return;
         }
-        setLocalData(prev => prev.filter(r => r.id !== rowId));
-        setDirty(true);
+        message.error('Database write API is not connected. Row not Deleted.');
+        throw new Error('Database write API is not connected');
       },
     });
   }, [contextMenu, localData, localColumns, usingApi, tableName, hasRowKey, onRefresh]);
@@ -292,7 +339,11 @@ export default function DataTable<T extends { id: string }>({
           else if (isNew) applyLocalAdd();
           else if (rowId) applyLocalEdit(rowId);
         } catch (err) {
-          message.error(err instanceof Error ? err.message : 'Failed to save changes');
+            if (err instanceof ApiError && err.status === 403) {
+              message.error("You don't have permission to edit this table.");
+            } else {
+              message.error(err instanceof Error ? err.message : 'Failed to save changes');
+            }
           throw err;
         }
         return;
@@ -307,11 +358,14 @@ export default function DataTable<T extends { id: string }>({
   const columnDefs = useMemo<ColumnDef[]>(
     () =>
       localColumns
-        .map(col => ({
-          key: colKeyOf(col),
-          title: String((col as Record<string, unknown>).title ?? ''),
-        }))
-        .filter(c => c.key),
+        .map(col => {
+          const c = col as Record<string, unknown>;
+          return {
+            key: (c.key as string) || (c.dataIndex as string) || '',
+            title: String(c.title ?? ''),
+          };
+        })
+        .filter(c => c.key && c.key !== PRIMARY_KEY),
     [localColumns],
   );
 
@@ -358,16 +412,54 @@ export default function DataTable<T extends { id: string }>({
       ),
     };
 
-    return [rowSelectorCol, ...visibleColumns] as ColumnsType<T>;
-  }, [visibleColumns]);
+    // Every data column gets a click-to-sort arrow. Ant Design's per-column
+    // sorter is single-column by default: activating a new column's sort
+    // automatically clears the previous one, and whole rows always move
+    // together. Click cycle: A–Z → Z–A → original order.
+    const accent = currentScheme.primaryAccent;
+    const sortableColumns = visibleColumns.map(col => {
+      const key = colKeyOf(col);
+      if (!key) return col;
+      const sortable: ColumnType<T> = {
+        ...(col as ColumnType<T>),
+        sorter: (a, b, sortOrder) =>
+          compareCellValues(
+            (a as Record<string, unknown>)[key],
+            (b as Record<string, unknown>)[key],
+            sortOrder,
+          ),
+        sortIcon: ({ sortOrder }) =>
+          sortOrder === 'ascend' ? (
+            <CaretUpOutlined
+              style={{ fontSize: 11, color: accent }}
+              data-testid={`sort-icon-asc-${key}`}
+            />
+          ) : sortOrder === 'descend' ? (
+            <CaretDownOutlined
+              style={{ fontSize: 11, color: accent }}
+              data-testid={`sort-icon-desc-${key}`}
+            />
+          ) : (
+            <CaretDownOutlined
+              style={{ fontSize: 11, color: 'var(--text-secondary, #94a3b8)', opacity: 0.5 }}
+              data-testid={`sort-icon-idle-${key}`}
+            />
+          ),
+        onHeaderCell: () =>
+          ({ 'data-testid': `header-sort-${title}-${key}` }) as React.HTMLAttributes<HTMLElement>,
+      };
+      return sortable;
+    });
+    return [rowSelectorCol, ...sortableColumns] as ColumnsType<T>;
+  }, [visibleColumns, currentScheme.primaryAccent, title]);
 
   const formattedTitle = title.charAt(0).toUpperCase() + title.slice(1);
 
-  // Row-view filter (live vs archived) then free-text search.
+  // Row-view filter (current vs archived) then free-text search.
   const rowViewData = useMemo(() => {
     if (!hasCurrentColumn) return localData;
-    return localData.filter(row => (rowLiveMap(row) ? rowView.live : rowView.archived));
-  }, [localData, hasCurrentColumn, rowView, rowLiveMap]);
+    return localData.filter(row => (rowCurrentMap(row) ? rowView.Current : rowView.archived));
+  }, [localData, hasCurrentColumn, rowView, rowCurrentMap]);
 
   const filteredData = useMemo(() => {
     if (!searchText.trim()) return rowViewData;
@@ -379,15 +471,47 @@ export default function DataTable<T extends { id: string }>({
     );
   }, [rowViewData, searchText]);
 
+  // Keep `activeSort` in sync with the table's own (uncontrolled) sorter.
+  const handleTableChange = useCallback<NonNullable<TableProps<T>['onChange']>>(
+    (_pagination, _filters, sorter) => {
+      const s = Array.isArray(sorter) ? sorter[0] : sorter;
+      const key = s ? String(s.columnKey ?? (typeof s.field === 'string' ? s.field : '') ?? '') : '';
+      if (s && s.order && key) setActiveSort({ key, order: s.order });
+      else setActiveSort(null);
+    },
+    [],
+  );
+  // Rows in the exact order the user sees them (filter → search → sort).
+  // The underlying data order is never mutated, so cancelling the sort
+  // restores the original insertion order.
+  const displayedData = useMemo(() => {
+    if (!activeSort) return filteredData;
+    const { key, order } = activeSort;
+    // If the sorted column is hidden via the View menu, its sorter is gone
+    // from the table too — fall back to the unsorted order.
+    if (!visibleColumns.some(col => colKeyOf(col) === key)) return filteredData;
+    return [...filteredData].sort((a, b) => {
+      const res = compareCellValues(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+        order,
+      );
+      return order === 'descend' ? -res : res;
+    });
+  }, [filteredData, activeSort, visibleColumns]);
+
   const handleDownloadCSV = useCallback(() => {
-    if (filteredData.length === 0) return;
+    if (displayedData.length === 0) return;
     const columnKeys = visibleColumns
-      .map(col => (col as Record<string, unknown>).dataIndex as string || colKeyOf(col))
+      .map(col => {
+        const c = col as Record<string, unknown>;
+        return (c.dataIndex as string) || (c.key as string) || '';
+      })
       .filter(Boolean);
     const columnTitles = visibleColumns.map(col => String((col as Record<string, unknown>).title ?? ''));
 
     const header = columnTitles.map(escapeCSV).join(',');
-    const rows = filteredData.map(row =>
+    const rows = displayedData.map(row =>
       columnKeys.map(key => escapeCSV((row as Record<string, unknown>)[key])).join(','),
     );
     const csvContent = [header, ...rows].join('\n');
@@ -399,7 +523,7 @@ export default function DataTable<T extends { id: string }>({
     link.download = `${title}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-  }, [filteredData, visibleColumns, title]);
+  }, [displayedData, visibleColumns, title]);
 
   const viewCount = rowViewData.length;
   const filteredCount = filteredData.length;
@@ -415,9 +539,9 @@ export default function DataTable<T extends { id: string }>({
       ? currentScheme.gradientMid
       : '#8b5cf6';
 
-  // Item 7: only live rows are editable.
+  // Item 7: only current rows are editable.
   const menuRow = contextMenu ? localData.find(r => r.id === contextMenu.rowId) : null;
-  const menuRowIsLive = !hasCurrentColumn || (menuRow ? rowLiveMap(menuRow) : true);
+  const menuRowIsCurrent = !hasCurrentColumn || (menuRow ? rowCurrentMap(menuRow) : true);
 
   const favorited = tableName ? isFavorite(tableName) : false;
 
@@ -428,11 +552,11 @@ export default function DataTable<T extends { id: string }>({
           <div style={sectionLabelStyle}>Rows</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '2px 4px 8px' }}>
             <Checkbox
-              checked={rowView.live}
-              onChange={e => setRowView(v => ({ ...v, live: e.target.checked }))}
-              data-testid="checkbox-view-live"
+              checked={rowView.Current}
+              onChange={e => setRowView(v => ({ ...v, current: e.target.checked }))}
+              data-testid="checkbox-view-current"
             >
-              Live
+              Current
             </Checkbox>
             <Checkbox
               checked={rowView.archived}
@@ -533,7 +657,7 @@ export default function DataTable<T extends { id: string }>({
             )}
             {usingApi !== undefined && (
               <Tag color={usingApi ? 'green' : 'default'} data-testid={`tag-source-${title}`}>
-                {usingApi ? 'Live' : 'Sample Data'}
+                {usingApi ? 'Current' : 'Sample Data'}
               </Tag>
             )}
             {hasLocalChanges && (
@@ -542,6 +666,12 @@ export default function DataTable<T extends { id: string }>({
               </Tag>
             )}
           </div>
+          <Segmented
+          options={['Current', 'History']}
+          value={showHistory ? 'History' : 'Current'}
+          onChange={value => setShowHistory(value === 'History')}
+          data-testid={`toggle-current-history-${title}`}
+          />
           <Space>
             <Popover content={viewMenu} trigger="click" placement="bottomRight">
               <button
@@ -628,7 +758,7 @@ export default function DataTable<T extends { id: string }>({
                   description={
                     isFiltered
                       ? `No results for "${searchText}"`
-                      : 'No rows match the current view — adjust Live/Archived in the View menu'
+                      : 'No rows match the current view — adjust Current/Archived in the View menu'
                   }
                   data-testid="empty-search-state"
                 />
@@ -678,34 +808,35 @@ export default function DataTable<T extends { id: string }>({
               letterSpacing: '0.05em',
             }}
           >
-            {menuRowIsLive ? 'Row selected' : 'Archived row'}
+            {menuRowIsCurrent ? 'Row selected' : 'Archived row'}
           </div>
           <button
             data-testid="button-action-edit"
-            onClick={() => menuRowIsLive && openDrawer('edit')}
+            onClick={() => menuRowIsCurrent && openDrawer('edit')}
             onMouseEnter={() => setHoveredActionBtn('edit')}
             onMouseLeave={() => setHoveredActionBtn(null)}
             style={{
               ...actionBtnStyle,
-              background: hoveredActionBtn === 'edit' && menuRowIsLive ? 'rgba(0,0,0,0.04)' : 'transparent',
-              color: menuRowIsLive ? 'inherit' : '#94a3b8',
-              cursor: menuRowIsLive ? 'pointer' : 'not-allowed',
+              background: hoveredActionBtn === 'edit' && menuRowIsCurrent ? 'rgba(0,0,0,0.04)' : 'transparent',
+              color: menuRowIsCurrent ? 'inherit' : '#94a3b8',
+              cursor: menuRowIsCurrent ? 'pointer' : 'not-allowed',
             }}
-            disabled={!menuRowIsLive}
-            title={menuRowIsLive ? undefined : 'Archived rows cannot be edited'}
+            disabled={!menuRowIsCurrent}
+            title={menuRowIsCurrent ? undefined : 'Archived rows cannot be edited'}
           >
             <EditOutlined />
             Edit row
           </button>
           <button
             data-testid="button-action-delete"
-            onClick={handleDeleteRow}
+            onClick={() => menuRowIsCurrent && handleDeleteRow()}
             onMouseEnter={() => setHoveredActionBtn('delete')}
             onMouseLeave={() => setHoveredActionBtn(null)}
             style={{
               ...actionBtnStyle,
-              background: hoveredActionBtn === 'delete' ? 'rgba(255,77,79,0.08)' : 'transparent',
-              color: '#ff4d4f',
+              background: hoveredActionBtn === 'delete' && menuRowIsCurrent ? 'rgba(255,77,79,0.08)' : 'transparent',
+              color: menuRowIsCurrent ? '#ff4d4f' : '#94a3b8',
+              cursor: menuRowIsCurrent ? 'pointer' : 'not-allowed',
             }}
           >
             <DeleteOutlined />
