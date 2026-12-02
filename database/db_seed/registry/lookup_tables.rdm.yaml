@@ -1,0 +1,36 @@
+kind: lookup-schema
+definition:
+  name: reference
+  description: "Generic reference data schema used for development."
+
+---
+kind: lookup-table
+definition:
+  name: lkp_source_system
+  schema: reference
+  description: "Lookup values for source system codes."
+  codesets:
+    - name: source_system
+      description: Source systems for genworth data and business administration.
+  business_columns:
+    - name: source_system_cd
+    - name: source_system_name
+    - name: source_system_type
+    - name: source_system_desc
+  primary_code: source_system_cd
+  primary_decode: source_system_name
+
+---
+kind: lookup-table
+definition:
+  name: lkp_situs_type
+  schema: reference
+  description: "Lookup values for situs type codes."
+  codesets:
+    - name: situs_type
+      description: Type of care associated with a benefit or provider
+  business_columns:
+    - name: situs_type_cd
+    - name: situs_type_name
+  primary_code: situs_type_cd
+  primary_decode: situs_type_name

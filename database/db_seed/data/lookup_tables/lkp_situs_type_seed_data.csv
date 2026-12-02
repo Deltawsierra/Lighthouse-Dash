@@ -1,0 +1,6 @@
+﻿modified_by_user_id,published_by_user_id,record_start_dttm,codeset_name,situs_type_cd,situs_type_name
+,,,situs_type,UNMAPPED,Unmapped/Unknown
+,,,situs_type,ALF,Assisted Living Facility
+,,,situs_type,HC,Home Care
+,,,situs_type,NH,Nursing Home
+,,,situs_type,OTH,Other

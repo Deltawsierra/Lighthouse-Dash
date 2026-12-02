@@ -1,0 +1,263 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Lighthouse RDM Registry
+description: >
+  Schema for all Lighthouse RDM object definitions (*.rdm.yaml). The structure of the definition
+  object is selected by the value of kind.
+type: object
+additionalProperties: false
+required:
+  - kind
+  - definition
+properties:
+  kind:
+    type: string
+    enum:
+      - codeset
+      - lookup-schema
+      - lookup-table
+    description: The kind of object being defined. Determines which definition structure applies.
+  definition:
+    type: object
+allOf:
+  - if:
+      properties:
+        kind:
+          const: codeset
+      required:
+        - kind
+    then:
+      properties:
+        definition:
+          $ref: "#/$defs/codeset_definition"
+  - if:
+      properties:
+        kind:
+          const: lookup-schema
+      required:
+        - kind
+    then:
+      properties:
+        definition:
+          $ref: "#/$defs/lookup_schema_definition"
+  - if:
+      properties:
+        kind:
+          const: lookup-table
+      required:
+        - kind
+    then:
+      properties:
+        definition:
+          $ref: "#/$defs/lookup_table_definition"
+
+$defs:
+  codeset_definition:
+    type: object
+    description: >
+      Codeset to be defined within the Lighthouse RDM application.
+    additionalProperties: false
+    required:
+      - name
+    properties:
+      name:
+        $ref: "#/$defs/codeset_name"
+        description: >
+          Unique codeset name. Must be written in snake_case. Maps to codeset.codeset_name in the rdm
+          registry and serves as the primary key.
+      description:
+        type: string
+        description: >
+          Human-readable description of the codeset. Maps to codeset.codeset_desc in the rdm registry.
+        minLength: 1
+      standard_lookup:
+        type: object
+        description: "Details regarding the standardized lookup table the codeset is assigned to."
+        additionalProperties: false
+        required:
+          - schema
+          - table
+        properties:
+          schema:
+            $ref: "#/$defs/lookup_schema_name"
+            description: >
+              Name of the lookup schema this codeset resides in. Must exist in 
+              registry.lookup_table. Used in combination with lookup_table to identify the 
+              standardized lookup table this codeset is assigned.
+          table:
+            $ref: "#/$defs/lookup_table_name"
+            description: >
+              Name of the lookup table which stores the standard values for this
+              codeset. Must exist in registry.lookup_table. Maps to codeset.lookup_table in the rdm
+              registry.
+
+  lookup_schema_definition:
+    type: object
+    description: "Standardized lookup schema to be defined within Lighthouse RDM."
+    additionalProperties: false
+    required:
+      - name
+    properties:
+      name:
+        $ref: "#/$defs/lookup_schema_name"
+        description: "The name of the lookup schema."
+      description:
+        type: string
+        description: "Description for the lookup schema."
+        minLength: 1
+
+  lookup_table_definition:
+    type: object
+    description: >
+      Lookup table to be defined within the Lighthouse RDM application.
+      Some requirements cannot be enforced via yaml schema validations, so are enforced at runtime.
+      Runtime validations:
+        - "primary_code" and "primary_decode" must appear in the "business_columns" list.
+        - "primary_code" cannot equal "primary_decode"
+    additionalProperties: false
+    required:
+      - name
+      - schema
+      - business_columns
+      - primary_code
+      - primary_decode
+    properties:
+      name:
+        $ref: "#/$defs/lookup_table_name"
+        description: Name of the lookup table.
+      schema:
+        $ref: "#/$defs/lookup_schema_name"
+        description: Name of the schema this table resides in.
+      description:
+        type: string
+        description: Human-readable description of the lookup table.
+        minLength: 1
+      codesets:
+        type: array
+        description: >
+          Optional list of codesets whose values are stored in this lookup table. Used as a shortcut
+          for declaring new codesets on new lookup tables without requiring a  separate yaml document.
+          Codeset must not already be present in another lookup table.
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+          properties:
+            name:
+              $ref: "#/$defs/codeset_name"
+              description: Codeset name. Must be written in snake_case.
+            description:
+              type: string
+              description: Human-readable description of the codeset.
+              minLength: 1
+      business_columns:
+        type: array
+        description: >
+          Non-metadata, business columns of the lookup table. Must include the primary_code and primary_decode
+          columns.
+        minItems: 2
+        uniqueItems: true
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+          properties:
+            name:
+              $ref: "#/$defs/column_name"
+              description: Column name.
+      primary_code:
+        $ref: "#/$defs/column_name"
+        description: >
+          Business column holding the primary code value. Must be listed in business_columns and differ
+          from primary_decode.
+      primary_decode:
+        $ref: "#/$defs/column_name"
+        description: >
+          Business column holding the primary decoded (display) value. Must be listed in business_columns
+          and differ from primary_code.
+      relationships:
+        type: array
+        description: Foreign-key style relationships from this table to other lookup tables.
+        items:
+          $ref: "#/$defs/lookup_table_relationship"
+
+  lookup_table_relationship:
+    type: object
+    additionalProperties: false
+    required:
+      - source_column
+      - target
+    properties:
+      source_column:
+        $ref: "#/$defs/column_name"
+        description: Column in the current lookup table which references the target table.
+      target:
+        type: object
+        additionalProperties: false
+        required:
+          - schema
+          - table
+          - display_columns
+          - codesets
+        properties:
+          schema:
+            $ref: "#/$defs/lookup_schema_name"
+            description: Name of the target schema to join to.
+          table:
+            $ref: "#/$defs/lookup_table_name"
+            description: Name of the target lookup table to join to.
+          display_columns:
+            type: array
+            description: Target columns to display in place of the source key.
+            minItems: 1
+            uniqueItems: true
+            items:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  $ref: "#/$defs/column_name"
+                  description: Column name in the target table.
+                label:
+                  $ref: "#/$defs/column_label"
+                  description: Display label for the column.
+          codesets:
+            type: array
+            description: Codesets in the target table that the source column may reference.
+            minItems: 1
+            uniqueItems: true
+            items:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  $ref: "#/$defs/codeset_name"
+                  description: Codeset name.
+
+  codeset_name:
+    type: string
+    pattern: ^[a-z][a-z0-9_]*$
+
+  lookup_table_name:
+    type: string
+    description: Name of a Lighthouse RDM lookup table; must be prefixed with lkp_.
+    pattern: ^lkp_[a-z0-9_]+$
+
+  lookup_schema_name:
+    type: string
+    pattern: ^[a-z][a-z0-9_]*$
+
+  column_name:
+    type: string
+    pattern: ^[a-z][a-z0-9_]*$
+
+  column_label:
+    type: string
+    pattern: ^[a-zA-Z0-9_]+$

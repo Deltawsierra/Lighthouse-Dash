@@ -1,0 +1,12 @@
+﻿modified_by_user_id,published_by_user_id,record_start_dttm,codeset_name,source_system_cd,source_system_name,source_system_type,source_system_desc
+,,,source_system,UNMAPPED,Unmapped/Unknown,,
+,,,source_system,calypso,Calypso,claim,
+,,,source_system,cloas,CLOAS,policy,
+,,,source_system,riversource,Riversource,policy,
+,,,source_system,harvest,Harvest,policy,
+,,,source_system,cyberlife-ul,Cyberlife - Universal Life,policy,
+,,,source_system,cyberlife-anu,Cyberlife - Annuity,policy,
+,,,source_system,univita,Univita,policy,
+,,,source_system,group,Group,policy,
+,,,source_system,dxc,DXC,policy,
+,,,source_system,pplus,Performance Plus,agent,
