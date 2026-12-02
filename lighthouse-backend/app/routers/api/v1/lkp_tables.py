@@ -20,7 +20,6 @@ from psycopg import Connection
 from app.core import get_settings
 from app.database import get_conn
 from app.core.auth import require_permission_or_403, resolve_authorized_schemas
-
 from app.controllers import (
     LkpTableController,
     get_lkp_table_controller as get_controller,
@@ -37,9 +36,9 @@ from app.models import (
 )
 
 logger = logging.getLogger(__name__)
+s = get_settings()
 
 router = APIRouter()
-s = get_settings()
 
 LkpControllerDep = Annotated[LkpTableController, Depends(get_controller)]
 LkpKeyPathParam = Annotated[str, Path(pattern="^[0-9a-f]{64}$", title="Lookup record key")]

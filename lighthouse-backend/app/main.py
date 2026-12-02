@@ -51,7 +51,6 @@ async def lifespan(app: FastAPI):
 # TODO: Implement a more robust error handeling solution
 # TODO: Review and improve all logging
 # TODO: Update docstrings for all functions and classes; create additonal docs.
-# TODO: Add a lookup schemas registry table
 # TODO: Add CORS Middleware
 def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan)

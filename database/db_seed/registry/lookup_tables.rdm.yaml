@@ -1,13 +1,31 @@
 kind: lookup-schema
 definition:
-  name: reference
-  description: "Generic reference data schema used for development."
+  name: general
+  description: "Contains general reference data lookups not associated with a particular data domain."
+
+---
+kind: lookup-schema
+definition:
+  name: claims
+  description: "Contains lookup tables aligned to the Claims data domain."
+
+---
+kind: lookup-schema
+definition:
+  name: policy
+  description: "Contains lookup tables aligned to the Policy data domain."
+
+---
+kind: lookup-schema
+definition:
+  name: party
+  description: "Contains lookup tables aligned to the Party data domain."
 
 ---
 kind: lookup-table
 definition:
   name: lkp_source_system
-  schema: reference
+  schema: general
   description: "Lookup values for source system codes."
   codesets:
     - name: source_system
@@ -24,7 +42,7 @@ definition:
 kind: lookup-table
 definition:
   name: lkp_situs_type
-  schema: reference
+  schema: claims
   description: "Lookup values for situs type codes."
   codesets:
     - name: situs_type

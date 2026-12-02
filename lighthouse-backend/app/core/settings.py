@@ -62,17 +62,19 @@ class Settings(BaseSettings):
     }
 
     # Mapping settings
-    MAPPING_SCHEMA: str = "reference"   # TODO: Update when new schema is created
-    MAPPING_TABLE: str = "source_reference_map"   # TODO: Update when new schema is created
+    MAPPING_SCHEMA: str = "mapping"
+    MAPPING_TABLE: str = "source_reference_map"
 
     # Default metadata values
     SYSTEM_USER: str = "__system__"
     MAX_TIMESTAMP: datetime = datetime.max.replace(tzinfo=UTC)
+    DEFAULT_RECORD_CODE: str = "UNMAPPED"
 
     # Hashing
     # TODO: standardize these values with EDH
     HASH_NULL_SENTINEL: str = "\x1a"  # ascii substitute character; chr(26) in postgres
     HASH_FIELD_SEPARATOR: str = "\x1f"  # ascii unit separator character; chr(31) in postgres
+    SPARK_XXHASH64_SEED: int = 42  # Hashing seed used by pyspark for xxhash64 algorithm
 
     # DEPRECATED
 
